@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+<title>Хэширование таблиц MD5</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9 4 7 20M17 4l-2 16M4 9h16M3.5 15h16"/></svg>
+      <span>Хэширование таблиц</span>
+    </div>
+    <span class="tag">MD5 · Excel · CSV</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="privacy" role="note" aria-label="Конфиденциальность">
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6L12 3Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m8.8 12 2.3 2.3 4.3-4.6"/></svg>
+    <div>
+      <strong>Данные никуда не отправляются и нигде не сохраняются.</strong>
+      <p>Файл обрабатывается только в вашем браузере, на этом устройстве. Он не загружается на сервер, не записывается в хранилище браузера и не попадает в журналы. Сетевые запросы для страницы запрещены политикой безопасности. Когда вы закроете или обновите вкладку либо нажмёте «Очистить», всё исчезнет — сохраните результат заранее.</p>
+    </div>
+  </section>
+
+  <!-- Шаг 1 -->
+  <section class="card" id="step1">
+    <div class="step-h"><span class="num">1</span><h2>Загрузите таблицу</h2></div>
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.ods" hidden>
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <span class="drop-t">Перетащите файл сюда или <u>выберите на компьютере</u></span>
+      <span class="drop-s">.xlsx, .xls, .csv, .ods</span>
+    </label>
+    <div class="file-row" id="fileRow" hidden>
+      <div class="file-info"><b id="fileName"></b><span id="fileMeta"></span></div>
+      <div class="file-ctrl">
+        <label class="inline" id="sheetWrap" hidden>Лист
+          <select id="sheet"></select>
+        </label>
+        <label class="inline chk"><input type="checkbox" id="hasHeader" checked> Первая строка — заголовки</label>
+        <button class="btn ghost" id="clear" type="button">Очистить</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Шаг 2 -->
+  <section class="card" id="step2" hidden>
+    <div class="step-h"><span class="num">2</span><h2>Проверьте столбцы и правила</h2></div>
+    <p class="hint">Тип и действие определены автоматически по названию и содержимому столбца — поправьте, если нужно. В хэш попадает ровно то значение, которое видно в нормализованном файле.</p>
+
+    <div class="table-scroll">
+      <table class="cols" id="colsTable">
+        <thead><tr><th>Столбец</th><th>Пример</th><th>Тип данных</th><th>Действие</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <details class="settings" open>
+      <summary>Правила нормализации</summary>
+      <div class="grid">
+        <label>Регистр ФИО и текста
+          <select id="optCase">
+            <option value="lower" selected>нижний: иванов иван</option>
+            <option value="title">С заглавной: Иванов Иван</option>
+            <option value="upper">ВЕРХНИЙ: ИВАНОВ ИВАН</option>
+            <option value="keep">не менять</option>
+          </select>
+        </label>
+        <label>Формат телефона
+          <select id="optPhone">
+            <option value="7" selected>79161234567</option>
+            <option value="+7">+79161234567</option>
+            <option value="8">89161234567</option>
+            <option value="10">9161234567</option>
+          </select>
+        </label>
+        <label>Формат даты
+          <select id="optDate">
+            <option value="iso" selected>2026-12-14</option>
+            <option value="ru">14.12.2026</option>
+          </select>
+        </label>
+        <label>Несколько значений в ячейке
+          <select id="optMulti">
+            <option value="first" selected>оставить первое</option>
+            <option value="all">все через «;»</option>
+          </select>
+        </label>
+        <label>Префикс id
+          <input type="text" id="optPrefix" placeholder="например, R-" maxlength="20">
+        </label>
+        <label>Хэш
+          <select id="optHex">
+            <option value="lower" selected>md5, строчные (a1b2…)</option>
+            <option value="upper">md5, прописные (A1B2…)</option>
+          </select>
+        </label>
+      </div>
+      <ul class="rules">
+        <li><b>Везде:</b> ё → е, лишние и неразрывные пробелы, невидимые символы, длинные тире и «ёлочки» приводятся к единому виду.</li>
+        <li><b>Телефон:</b> только цифры, 8 и 10-значные номера → 7XXXXXXXXXX, «доб.» отбрасывается.</li>
+        <li><b>Email:</b> нижний регистр, без пробелов и «mailto:».</li>
+        <li><b>ФИО:</b> только буквы, дефис и пробел; латинские буквы-двойники (a, e, o, p, c, x…) в русских словах меняются на кириллицу.</li>
+        <li><b>Только цифры:</b> для ИНН, СНИЛС, номеров документов.</li>
+        <li>Пустые ячейки остаются пустыми и не хэшируются.</li>
+      </ul>
+    </details>
+
+    <div class="actions">
+      <button class="btn primary" id="run" type="button">Нормализовать и захэшировать</button>
+    </div>
+  </section>
+
+  <!-- Шаг 3 -->
+  <section class="card" id="step3" hidden>
+    <div class="step-h"><span class="num">3</span><h2>Результат</h2></div>
+    <div class="stats" id="stats"></div>
+    <div class="issues" id="issues" hidden></div>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" class="tab active" data-tab="hashed" aria-selected="true">Захэшированные</button>
+      <button role="tab" class="tab" data-tab="norm" aria-selected="false">Нормализованный источник</button>
+      <span class="tabs-note" id="previewNote"></span>
+    </div>
+    <div class="table-scroll preview"><table class="data" id="preview"></table></div>
+
+    <div class="downloads">
+      <button class="btn primary" id="dlHashed" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0-4.5-4.5M12 16l4.5-4.5M4 20h16"/></svg>
+        Скачать захэшированный Excel
+      </button>
+      <button class="btn secondary" id="dlNorm" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0-4.5-4.5M12 16l4.5-4.5M4 20h16"/></svg>
+        Скачать нормализованный источник
+      </button>
+    </div>
+    <p class="hint small">Сопоставлять строки двух файлов можно по столбцу <code>id</code>. Нормализованный файл содержит исходные персональные данные — храните его так же бережно, как оригинал.</p>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</main>
+
+<footer class="wrap foot">Всё вычисляется локально. Нет cookies, аналитики и сохранения данных.</footer>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/md5.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
